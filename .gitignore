@@ -1,0 +1,14 @@
+# Ignore YOLO model weights
+*.pt
+
+# Ignore video files
+*.mp4
+*.avi
+
+# Ignore Python cache and environments
+__pycache__/
+.venv/
+env/
+.ipynb_checkpoints/"*.pt" 
+"*.mp4" 
+"__pycache__/" 
