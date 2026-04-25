@@ -3,7 +3,7 @@ from ultralytics import YOLO
 import os
 
 # 1. Load your new PPE model
-MODEL_PATH = r"C:\Users\Harini\OneDrive\Desktop\ai_detection\ppe.pt"
+MODEL_PATH = r"../models/ppe.pt"
 model = YOLO(MODEL_PATH)
 
 # 2. Define Safety Logic based on your model's classes

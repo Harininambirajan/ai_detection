@@ -1,0 +1,1095 @@
+d<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SafeGuard AI — Industrial Safety Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg-base: #040810;
+    --bg-panel: #080f1c;
+    --bg-card: #0c1524;
+    --bg-card2: #0f1a2e;
+    --border: #1a2d4a;
+    --border-glow: #1e3a5f;
+    --accent-blue: #00aaff;
+    --accent-cyan: #00e5ff;
+    --accent-green: #00ff9d;
+    --accent-yellow: #ffcc00;
+    --accent-orange: #ff8800;
+    --accent-red: #ff2244;
+    --text-primary: #e8f4ff;
+    --text-secondary: #7a9bbf;
+    --text-muted: #3a5570;
+    --font-display: 'Rajdhani', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-body: 'Barlow', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,170,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,170,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(4,8,16,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; height: 60px;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--font-display); font-size: 1.35rem; font-weight: 700;
+    letter-spacing: 2px; color: var(--text-primary);
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+  .logo span { color: var(--accent-cyan); }
+
+  .topbar-center {
+    display: flex; align-items: center; gap: 6px;
+    font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-secondary);
+  }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent-green);
+    box-shadow: 0 0 8px var(--accent-green);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; } 50% { opacity: 0.3; }
+  }
+
+  .topbar-right {
+    display: flex; align-items: center; gap: 16px;
+  }
+  .time-display {
+    font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-cyan);
+    letter-spacing: 1px;
+  }
+  .topbar-btn {
+    background: var(--bg-card); border: 1px solid var(--border);
+    color: var(--text-secondary); padding: 6px 14px;
+    border-radius: 4px; cursor: pointer; font-size: 0.75rem;
+    font-family: var(--font-body); letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .topbar-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+  .alert-badge {
+    background: var(--accent-red); color: #fff;
+    border-radius: 50%; width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem; font-weight: 700; font-family: var(--font-mono);
+    animation: pulse 1s infinite;
+  }
+
+  /* ── LAYOUT ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    grid-template-rows: auto;
+    min-height: calc(100vh - 60px);
+    position: relative; z-index: 1;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    position: sticky; top: 60px;
+    height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+
+  .sidebar-section { margin-bottom: 24px; }
+  .sidebar-label {
+    padding: 0 20px 8px;
+    font-family: var(--font-mono); font-size: 0.6rem;
+    color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px; cursor: pointer;
+    font-size: 0.82rem; color: var(--text-secondary);
+    transition: all 0.2s; border-left: 3px solid transparent;
+    font-family: var(--font-body); font-weight: 500;
+  }
+  .nav-item:hover { background: rgba(0,170,255,0.05); color: var(--text-primary); }
+  .nav-item.active {
+    background: rgba(0,170,255,0.08);
+    border-left-color: var(--accent-blue);
+    color: var(--accent-blue);
+  }
+  .nav-item .icon { font-size: 1rem; width: 20px; text-align: center; }
+  .nav-count {
+    margin-left: auto;
+    background: rgba(255,34,68,0.2); color: var(--accent-red);
+    border-radius: 10px; padding: 1px 7px;
+    font-family: var(--font-mono); font-size: 0.6rem;
+  }
+  .nav-count.ok {
+    background: rgba(0,255,157,0.1); color: var(--accent-green);
+  }
+
+  .sidebar-divider {
+    height: 1px; background: var(--border);
+    margin: 12px 20px;
+  }
+
+  .system-status {
+    margin: 0 14px;
+    background: rgba(0,255,157,0.05);
+    border: 1px solid rgba(0,255,157,0.15);
+    border-radius: 8px; padding: 12px;
+  }
+  .system-status-title {
+    font-family: var(--font-mono); font-size: 0.6rem;
+    color: var(--accent-green); letter-spacing: 1px; margin-bottom: 8px;
+  }
+  .sys-item {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 5px; font-size: 0.72rem; color: var(--text-secondary);
+  }
+  .sys-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .sys-dot.ok { background: var(--accent-green); box-shadow: 0 0 6px var(--accent-green); }
+  .sys-dot.warn { background: var(--accent-yellow); box-shadow: 0 0 6px var(--accent-yellow); animation: pulse 1s infinite; }
+
+  /* ── MAIN CONTENT ── */
+  .main { padding: 24px; overflow-y: auto; }
+
+  /* ── PAGE HEADER ── */
+  .page-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+  }
+  .page-title {
+    font-family: var(--font-display); font-size: 1.6rem; font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .page-subtitle { color: var(--text-secondary); font-size: 0.82rem; margin-top: 2px; }
+  .page-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ctrl-btn {
+    background: var(--bg-card); border: 1px solid var(--border);
+    color: var(--text-secondary); padding: 7px 16px;
+    border-radius: 4px; cursor: pointer; font-size: 0.75rem;
+    font-family: var(--font-body); transition: all 0.2s; letter-spacing: 0.5px;
+  }
+  .ctrl-btn:hover, .ctrl-btn.active {
+    border-color: var(--accent-blue); color: var(--accent-blue);
+    background: rgba(0,170,255,0.06);
+  }
+  .ctrl-btn.danger { border-color: rgba(255,34,68,0.3); color: var(--accent-red); }
+  .ctrl-btn.danger:hover { background: rgba(255,34,68,0.08); }
+
+  /* ── STAT CARDS ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px; margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+    position: relative; overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+    cursor: default;
+  }
+  .stat-card:hover { transform: translateY(-2px); border-color: var(--border-glow); }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  }
+  .stat-card.blue::before { background: linear-gradient(90deg, var(--accent-blue), transparent); }
+  .stat-card.green::before { background: linear-gradient(90deg, var(--accent-green), transparent); }
+  .stat-card.red::before { background: linear-gradient(90deg, var(--accent-red), transparent); animation: pulse 1s infinite; }
+  .stat-card.yellow::before { background: linear-gradient(90deg, var(--accent-yellow), transparent); }
+  .stat-card.orange::before { background: linear-gradient(90deg, var(--accent-orange), transparent); }
+  .stat-card.cyan::before { background: linear-gradient(90deg, var(--accent-cyan), transparent); }
+
+  .stat-label {
+    font-family: var(--font-mono); font-size: 0.6rem;
+    color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .stat-value {
+    font-family: var(--font-display); font-size: 2rem; font-weight: 700;
+    line-height: 1; margin-bottom: 4px;
+  }
+  .stat-card.blue .stat-value { color: var(--accent-blue); }
+  .stat-card.green .stat-value { color: var(--accent-green); }
+  .stat-card.red .stat-value { color: var(--accent-red); }
+  .stat-card.yellow .stat-value { color: var(--accent-yellow); }
+  .stat-card.orange .stat-value { color: var(--accent-orange); }
+  .stat-card.cyan .stat-value { color: var(--accent-cyan); }
+  .stat-sub {
+    font-size: 0.7rem; color: var(--text-muted);
+  }
+  .stat-trend {
+    font-family: var(--font-mono); font-size: 0.65rem;
+  }
+  .stat-trend.up { color: var(--accent-red); }
+  .stat-trend.down { color: var(--accent-green); }
+
+  /* ── GRID SECTIONS ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .grid-65-35 { display: grid; grid-template-columns: 1.8fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+  /* ── PANEL ── */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg-card2);
+  }
+  .panel-title {
+    font-family: var(--font-display); font-size: 0.9rem; font-weight: 600;
+    letter-spacing: 1px; display: flex; align-items: center; gap: 8px;
+  }
+  .panel-title .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--accent-blue);
+    box-shadow: 0 0 8px var(--accent-blue);
+  }
+  .panel-title .dot.red { background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); animation: pulse 1s infinite; }
+  .panel-title .dot.green { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+  .panel-title .dot.yellow { background: var(--accent-yellow); box-shadow: 0 0 8px var(--accent-yellow); }
+  .panel-body { padding: 18px; }
+
+  /* ── MODULE CARDS ── */
+  .module-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .module-card {
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    position: relative;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+  .module-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+  .module-card.alert { border-color: rgba(255,34,68,0.4); background: rgba(255,34,68,0.04); }
+  .module-card.warn { border-color: rgba(255,136,0,0.4); background: rgba(255,136,0,0.04); }
+  .module-card.ok { border-color: rgba(0,255,157,0.2); }
+
+  .module-icon {
+    font-size: 1.8rem; margin-bottom: 10px;
+    display: block;
+  }
+  .module-name {
+    font-family: var(--font-display); font-size: 0.9rem; font-weight: 600;
+    letter-spacing: 0.5px; margin-bottom: 4px;
+  }
+  .module-status {
+    font-family: var(--font-mono); font-size: 0.65rem;
+    display: flex; align-items: center; gap: 5px;
+    margin-bottom: 10px;
+  }
+  .module-status .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .module-status.active .dot { background: var(--accent-green); box-shadow: 0 0 6px var(--accent-green); animation: pulse 1.5s infinite; }
+  .module-status.alert .dot { background: var(--accent-red); box-shadow: 0 0 6px var(--accent-red); animation: pulse 0.8s infinite; }
+  .module-status.warn .dot { background: var(--accent-yellow); box-shadow: 0 0 6px var(--accent-yellow); }
+
+  .module-bar {
+    height: 3px; background: rgba(255,255,255,0.06);
+    border-radius: 2px; overflow: hidden; margin-bottom: 8px;
+  }
+  .module-bar-fill {
+    height: 100%; border-radius: 2px;
+    transition: width 1s ease;
+  }
+  .module-card.ok .module-bar-fill { background: var(--accent-green); }
+  .module-card.warn .module-bar-fill { background: var(--accent-yellow); }
+  .module-card.alert .module-bar-fill { background: var(--accent-red); }
+
+  .module-meta {
+    font-size: 0.7rem; color: var(--text-muted);
+    display: flex; justify-content: space-between;
+  }
+
+  /* ── ALERT FEED ── */
+  .alert-feed { max-height: 340px; overflow-y: auto; }
+  .alert-feed::-webkit-scrollbar { width: 4px; }
+  .alert-feed::-webkit-scrollbar-track { background: transparent; }
+  .alert-feed::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .alert-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform: translateX(-10px); } to { opacity:1; transform:none; } }
+  .alert-item:last-child { border-bottom: none; }
+
+  .alert-sev {
+    width: 28px; height: 28px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; flex-shrink: 0; margin-top: 1px;
+  }
+  .alert-sev.critical { background: rgba(255,34,68,0.15); border: 1px solid rgba(255,34,68,0.3); }
+  .alert-sev.warning { background: rgba(255,136,0,0.15); border: 1px solid rgba(255,136,0,0.3); }
+  .alert-sev.info { background: rgba(0,170,255,0.1); border: 1px solid rgba(0,170,255,0.2); }
+
+  .alert-content { flex: 1; min-width: 0; }
+  .alert-title { font-size: 0.8rem; font-weight: 600; margin-bottom: 2px; }
+  .alert-meta {
+    font-family: var(--font-mono); font-size: 0.62rem; color: var(--text-muted);
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .alert-tag {
+    background: rgba(0,170,255,0.1); color: var(--accent-blue);
+    border-radius: 3px; padding: 1px 6px;
+    font-family: var(--font-mono); font-size: 0.6rem;
+  }
+  .alert-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .alert-btn {
+    background: none; border: 1px solid var(--border);
+    color: var(--text-muted); border-radius: 4px; padding: 3px 8px;
+    cursor: pointer; font-size: 0.65rem; font-family: var(--font-mono);
+    transition: all 0.2s;
+  }
+  .alert-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+  .alert-btn.ack:hover { border-color: var(--accent-green); color: var(--accent-green); }
+
+  /* ── CAMERA GRID ── */
+  .camera-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+  }
+  .cam-feed {
+    background: #030608;
+    border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+    aspect-ratio: 16/9; position: relative;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .cam-feed:hover { border-color: var(--accent-blue); }
+  .cam-feed.alert { border-color: var(--accent-red); box-shadow: 0 0 12px rgba(255,34,68,0.2); }
+  .cam-feed.alert::after {
+    content: 'ALERT'; position: absolute; top: 6px; right: 6px;
+    background: var(--accent-red); color: #fff;
+    font-family: var(--font-mono); font-size: 0.55rem;
+    padding: 2px 5px; border-radius: 3px; letter-spacing: 1px;
+    animation: pulse 1s infinite;
+  }
+
+  .cam-static {
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, #05090e 0%, #0a1520 50%, #050a10 100%);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+
+  /* Fake scanline effect */
+  .cam-static::before {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.1) 0px, rgba(0,0,0,0.1) 1px, transparent 1px, transparent 3px);
+    pointer-events: none;
+  }
+  .cam-static .cam-icon { font-size: 1.5rem; opacity: 0.15; }
+
+  .cam-label {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(0deg, rgba(4,8,16,0.9), transparent);
+    padding: 8px 8px 5px;
+    font-family: var(--font-mono); font-size: 0.6rem; color: var(--text-secondary);
+    display: flex; justify-content: space-between; align-items: flex-end;
+  }
+  .cam-rec {
+    display: flex; align-items: center; gap: 4px; color: var(--accent-red);
+    font-size: 0.55rem;
+  }
+  .cam-rec::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--accent-red); box-shadow: 0 0 6px var(--accent-red); animation: pulse 1s infinite; }
+
+  /* ── INCIDENT TABLE ── */
+  .incident-table { width: 100%; border-collapse: collapse; }
+  .incident-table th {
+    font-family: var(--font-mono); font-size: 0.62rem; font-weight: 500;
+    color: var(--text-muted); text-align: left; padding: 10px 12px;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  .incident-table td {
+    padding: 10px 12px; font-size: 0.78rem;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    vertical-align: middle;
+  }
+  .incident-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .sev-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 3px;
+    font-family: var(--font-mono); font-size: 0.62rem; font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .sev-badge.critical { background: rgba(255,34,68,0.15); color: var(--accent-red); border: 1px solid rgba(255,34,68,0.25); }
+  .sev-badge.warning { background: rgba(255,136,0,0.15); color: var(--accent-orange); border: 1px solid rgba(255,136,0,0.25); }
+  .sev-badge.info { background: rgba(0,170,255,0.1); color: var(--accent-blue); border: 1px solid rgba(0,170,255,0.2); }
+  .sev-badge.resolved { background: rgba(0,255,157,0.08); color: var(--accent-green); border: 1px solid rgba(0,255,157,0.15); }
+
+  .module-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--bg-base); border: 1px solid var(--border);
+    border-radius: 4px; padding: 2px 8px;
+    font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-secondary);
+  }
+
+  /* ── CHART ── */
+  .chart-area { padding: 18px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 100px; }
+  .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar {
+    width: 100%; border-radius: 3px 3px 0 0;
+    transition: height 0.8s ease;
+    position: relative;
+  }
+  .bar:hover { filter: brightness(1.3); }
+  .bar-label { font-family: var(--font-mono); font-size: 0.55rem; color: var(--text-muted); }
+  .bar-val { font-family: var(--font-mono); font-size: 0.6rem; color: var(--text-secondary); }
+
+  /* ── ZONE MAP ── */
+  .zone-map {
+    background: rgba(0,170,255,0.02);
+    border-radius: 8px; padding: 16px;
+    position: relative; overflow: hidden;
+  }
+  .zone-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(3, 70px);
+    gap: 6px;
+  }
+  .zone-cell {
+    border-radius: 6px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px;
+    cursor: pointer; transition: all 0.2s; position: relative;
+    border: 1px solid transparent;
+  }
+  .zone-cell:hover { transform: scale(1.03); }
+  .zone-cell.safe { background: rgba(0,255,157,0.06); border-color: rgba(0,255,157,0.15); }
+  .zone-cell.risk { background: rgba(255,136,0,0.08); border-color: rgba(255,136,0,0.25); animation: subtlePulse 2s infinite; }
+  .zone-cell.danger { background: rgba(255,34,68,0.1); border-color: rgba(255,34,68,0.3); animation: subtlePulse 1s infinite; }
+  .zone-cell.inactive { background: rgba(255,255,255,0.02); border-color: var(--border); }
+  @keyframes subtlePulse { 0%,100% { opacity:1; } 50% { opacity:0.7; } }
+  .zone-icon { font-size: 1.2rem; }
+  .zone-name { font-family: var(--font-mono); font-size: 0.55rem; color: var(--text-muted); text-align: center; }
+  .zone-count {
+    position: absolute; top: 4px; right: 5px;
+    font-family: var(--font-mono); font-size: 0.55rem;
+    color: var(--accent-red);
+  }
+
+  /* ── MINI STATS ── */
+  .mini-stats { display: flex; flex-direction: column; gap: 10px; }
+  .mini-stat {
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .mini-stat-label { font-size: 0.75rem; color: var(--text-secondary); }
+  .mini-stat-value {
+    font-family: var(--font-display); font-size: 1.2rem; font-weight: 600;
+  }
+  .mini-stat-bar {
+    width: 60px; height: 4px;
+    background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden;
+    margin-top: 4px;
+  }
+  .mini-stat-fill { height: 100%; border-radius: 2px; }
+
+  /* ── ALERT NOTIFICATION POPUP ── */
+  .notification-area {
+    position: fixed; top: 70px; right: 16px; z-index: 999;
+    display: flex; flex-direction: column; gap: 8px; width: 300px;
+  }
+  .notif {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,34,68,0.4);
+    border-left: 3px solid var(--accent-red);
+    border-radius: 8px; padding: 12px 14px;
+    animation: notifSlide 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+  @keyframes notifSlide { from { opacity:0; transform: translateX(30px); } to { opacity:1; transform:none; } }
+  .notif-title {
+    font-family: var(--font-display); font-size: 0.82rem; font-weight: 600;
+    color: var(--accent-red); margin-bottom: 3px;
+  }
+  .notif-body { font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 6px; }
+  .notif-footer { display: flex; justify-content: space-between; align-items: center; }
+  .notif-time { font-family: var(--font-mono); font-size: 0.6rem; color: var(--text-muted); }
+  .notif-close {
+    background: none; border: none; color: var(--text-muted);
+    cursor: pointer; font-size: 1rem; line-height: 1;
+  }
+  .notif-close:hover { color: var(--text-primary); }
+
+  /* ── FOOTER ── */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-muted);
+    background: var(--bg-panel); flex-wrap: wrap; gap: 8px;
+    position: relative; z-index: 1;
+  }
+  .footer-status { display: flex; gap: 16px; flex-wrap: wrap; }
+  .footer-item { display: flex; align-items: center; gap: 5px; }
+  .footer-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent-green); box-shadow: 0 0 4px var(--accent-green); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg-base); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1200px) {
+    .grid-65-35 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar {
+      position: static; height: auto;
+      display: flex; flex-wrap: wrap; gap: 0;
+      padding: 10px 0;
+    }
+    .sidebar-section { flex: 1; min-width: 160px; margin-bottom: 0; }
+    .sidebar-divider { display: none; }
+    .system-status { display: none; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .topbar-center { display: none; }
+  }
+  @media (max-width: 600px) {
+    .main { padding: 14px; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .module-grid { grid-template-columns: 1fr 1fr; }
+    .camera-grid { grid-template-columns: repeat(2, 1fr); }
+    .zone-grid { grid-template-columns: repeat(3, 1fr); }
+    .page-title { font-size: 1.2rem; }
+    .incident-table thead { display: none; }
+    .incident-table td { display: block; padding: 4px 12px; }
+    .incident-table td::before {
+      content: attr(data-label) ': ';
+      font-family: var(--font-mono); font-size: 0.6rem; color: var(--text-muted);
+    }
+    .incident-table tr { border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 10px; }
+    .notification-area { width: calc(100vw - 32px); }
+  }
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATIONS -->
+<div class="notification-area" id="notifArea"></div>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🛡</div>
+    SAFE<span>GUARD</span> AI
+  </div>
+  <div class="topbar-center">
+    <div class="live-dot"></div>
+    <span>INDUSTRIAL SAFETY MONITOR • 5 MODULES ACTIVE</span>
+  </div>
+  <div class="topbar-right">
+    <div class="time-display" id="clock">--:--:--</div>
+    <button class="topbar-btn">⚙ Settings</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Navigation</div>
+      <div class="nav-item active"><span class="icon">⬛</span> Overview <span class="nav-count ok">OK</span></div>
+      <div class="nav-item"><span class="icon">🔴</span> Live Alerts <span class="nav-count" id="navAlertCount">0</span></div>
+      <div class="nav-item"><span class="icon">📹</span> Camera Feeds</div>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Detection Modules</div>
+      <div class="nav-item"><span class="icon">🔥</span> Fire & Smoke</div>
+      <div class="nav-item"><span class="icon">⬇️</span> Fall Detection</div>
+      <div class="nav-item"><span class="icon">🦺</span> PPE Detection</div>
+      <div class="nav-item"><span class="icon">⚠️</span> Collision Detection</div>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="system-status">
+      <div class="system-status-title">▸ SYSTEM STATUS</div>
+      <div class="sys-item"><span>AI Engine</span><span style="display:flex;gap:5px;align-items:center;"><span class="sys-dot ok"></span><span style="color:#00ff9d;font-size:0.65rem;">ONLINE</span></span></div>
+      <div class="sys-item"><span>Detection</span><span style="display:flex;gap:5px;align-items:center;"><span class="sys-dot ok"></span><span style="color:#00ff9d;font-size:0.65rem;">ACTIVE</span></span></div>
+      <div class="sys-item"><span>Alert Bus</span><span style="display:flex;gap:5px;align-items:center;"><span class="sys-dot ok"></span><span style="color:#00ff9d;font-size:0.65rem;">LIVE</span></span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <!-- Page Header -->
+    <div class="page-header">
+      <div>
+        <div class="page-title">Industrial Safety Monitor</div>
+        <div class="page-subtitle">Real-time AI Detection System • Workplace Hazard Monitoring</div>
+      </div>
+      <div class="page-controls">
+        <button class="ctrl-btn active">Live</button>
+        <button class="ctrl-btn danger" onclick="triggerTestAlert()">🚨 Test Alert</button>
+      </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="stat-grid">
+      <div class="stat-card blue">
+        <div class="stat-label">System Status</div>
+        <div class="stat-value">✓</div>
+        <div class="stat-sub">All systems operational</div>
+      </div>
+      <div class="stat-card" id="fireStatCard">
+        <div class="stat-label">Fire Alerts</div>
+        <div class="stat-value" id="fireCount">0</div>
+        <div class="stat-sub">Fire & smoke detection</div>
+      </div>
+      <div class="stat-card" id="fallStatCard">
+        <div class="stat-label">Fall Alerts</div>
+        <div class="stat-value" id="fallCount">0</div>
+        <div class="stat-sub">Fall detection module</div>
+      </div>
+      <div class="stat-card" id="ppeStatCard">
+        <div class="stat-label">PPE Violations</div>
+        <div class="stat-value" id="ppeCount">0</div>
+        <div class="stat-sub">Personal protective equipment</div>
+      </div>
+      <div class="stat-card" id="collisionStatCard">
+        <div class="stat-label">Collision Risks</div>
+        <div class="stat-value" id="collisionCount">0</div>
+        <div class="stat-sub">Object collision detection</div>
+      </div>
+    </div>
+
+    <!-- Detection Modules -->
+    <div class="panel" style="margin-bottom:20px;">
+      <div class="panel-header">
+        <div class="panel-title"><span class="dot green"></span> Active Detection Modules</div>
+        <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);">5/5 ACTIVE</span>
+      </div>
+      <div class="panel-body">
+        <div class="module-grid">
+          <div class="module-card ok" id="fireModule">
+            <span class="module-icon">🔥</span>
+            <div class="module-name">Fire & Smoke</div>
+            <div class="module-status active"><span class="dot"></span>Active</div>
+            <div class="module-bar"><div class="module-bar-fill" style="width:100%"></div></div>
+            <div class="module-meta"><span>Detection: Real-time</span></div>
+          </div>
+          <div class="module-card ok" id="fallModule">
+            <span class="module-icon">⬇️</span>
+            <div class="module-name">Fall Detection</div>
+            <div class="module-status active"><span class="dot"></span>Active</div>
+            <div class="module-bar"><div class="module-bar-fill" style="width:100%"></div></div>
+            <div class="module-meta"><span>Pose tracking enabled</span></div>
+          </div>
+          <div class="module-card ok" id="ppeModule">
+            <span class="module-icon">🦺</span>
+            <div class="module-name">PPE Detection</div>
+            <div class="module-status active"><span class="dot"></span>Active</div>
+            <div class="module-bar"><div class="module-bar-fill" style="width:100%"></div></div>
+            <div class="module-meta"><span>Hardhat & Vest check</span></div>
+          </div>
+          <div class="module-card ok" id="collisionModule">
+            <span class="module-icon">⚠️</span>
+            <div class="module-name">Collision Detection</div>
+            <div class="module-status active"><span class="dot"></span>Active</div>
+            <div class="module-bar"><div class="module-bar-fill" style="width:100%"></div></div>
+            <div class="module-meta"><span>IoU & Distance tracking</span></div>
+          </div>
+          <div class="module-card ok" id="integratedModule">
+            <span class="module-icon">🔗</span>
+            <div class="module-name">Integrated System</div>
+            <div class="module-status active"><span class="dot"></span>Active</div>
+            <div class="module-bar"><div class="module-bar-fill" style="width:100%"></div></div>
+            <div class="module-meta"><span>All modules combined</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alerts & Camera Feeds -->
+    <div class="grid-2">
+      <!-- Live Alert Feed -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span class="dot yellow"></span> Recent Alerts</div>
+          <button class="ctrl-btn" style="padding:4px 10px;">Clear</button>
+        </div>
+        <div class="panel-body" style="padding:12px 18px;">
+          <div class="alert-feed" id="alertFeed">
+            <div class="alert-item">
+              <div class="alert-sev info">ℹ</div>
+              <div class="alert-content">
+                <div class="alert-title">System Initialized</div>
+                <div class="alert-meta">
+                  <span>Ready for monitoring</span>
+                  <span id="initTime"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Camera Feeds -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span class="dot green"></span> Live Camera Feeds</div>
+          <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);">2 ACTIVE</span>
+        </div>
+        <div class="panel-body">
+          <div class="camera-grid">
+            <div class="cam-feed"><div class="cam-static"><span class="cam-icon">📹</span></div><div class="cam-label"><span>CAM-01</span><span class="cam-rec">REC</span></div></div>
+            <div class="cam-feed"><div class="cam-static"><span class="cam-icon">📹</span></div><div class="cam-label"><span>CAM-02</span><span class="cam-rec">REC</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Status -->
+    <div class="panel" style="margin-bottom:20px;">
+      <div class="panel-header">
+        <div class="panel-title"><span class="dot green"></span> System Overview</div>
+      </div>
+      <div class="panel-body">
+        <div class="mini-stats">
+          <div class="mini-stat">
+            <div><div class="mini-stat-label">Fire & Smoke Detection</div></div>
+            <div class="mini-stat-value" id="fireStatus" style="color:var(--accent-green);">✓ Enabled</div>
+          </div>
+          <div class="mini-stat">
+            <div><div class="mini-stat-label">Fall Detection</div></div>
+            <div class="mini-stat-value" id="fallStatus" style="color:var(--accent-green);">✓ Enabled</div>
+          </div>
+          <div class="mini-stat">
+            <div><div class="mini-stat-label">PPE Detection</div></div>
+            <div class="mini-stat-value" id="ppeStatus" style="color:var(--accent-green);">✓ Enabled</div>
+          </div>
+          <div class="mini-stat">
+            <div><div class="mini-stat-label">Collision Detection</div></div>
+            <div class="mini-stat-value" id="collisionStatus" style="color:var(--accent-green);">✓ Enabled</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+
+    <!-- System Status -->
+    <div class="panel" style="margin-bottom:20px;">
+      <div class="panel-header">
+        <div class="panel-title"><span class="dot green"></span> System Overview</div>
+      </div>
+      <div class="panel-body">
+        <div class="mini-stats">
+          <div class="mini-stat">
+            <div><div class="mini-stat-label">Fire & Smoke Detection</div></div>
+            <div class="mini-stat-value" id="fireStatus" style="color:var(--accent-green);">✓ Enabled</div>
+          </div>
+          <div class="mini-stat">
+            <div><div class="mini-stat-label">Fall Detection</div></div>
+            <div class="mini-stat-value" id="fallStatus" style="color:var(--accent-green);">✓ Enabled</div>
+          </div>
+          <div class="mini-stat">
+            <div><div class="mini-stat-label">PPE Detection</div></div>
+            <div class="mini-stat-value" id="ppeStatus" style="color:var(--accent-green);">✓ Enabled</div>
+          </div>
+          <div class="mini-stat">
+            <div><div class="mini-stat-label">Collision Detection</div></div>
+            <div class="mini-stat-value" id="collisionStatus" style="color:var(--accent-green);">✓ Enabled</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-status">
+    <div class="footer-item"><div class="footer-dot"></div> AI Engine: Operational</div>
+    <div class="footer-item"><div class="footer-dot"></div> All Modules: Active</div>
+    <div class="footer-item"><div class="footer-dot"></div> System: Normal</div>
+  </div>
+  <div>SafeGuard AI v1.0 &nbsp;|&nbsp; Industrial Safety Monitor &nbsp;|&nbsp; <span id="footerTime"></span></div>
+</footer>
+
+<script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+<script>
+  // ── Configuration ──
+  const BACKEND_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:5000'
+    : `http://${window.location.hostname}:5000`;
+
+  // ── WebSocket Connection ──
+  let socket = null;
+  let isConnected = false;
+
+  function initWebSocket() {
+    console.log('[WebSocket] Connecting to backend:', BACKEND_URL);
+    socket = io(BACKEND_URL, {
+      reconnection: true,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      reconnectionAttempts: 5
+    });
+
+    socket.on('connect', () => {
+      isConnected = true;
+      console.log('[WebSocket] Connected to backend');
+      updateConnectionStatus(true);
+      // Request initial alerts
+      socket.emit('request_alerts', { limit: 10 });
+    });
+
+    socket.on('disconnect', () => {
+      isConnected = false;
+      console.log('[WebSocket] Disconnected from backend');
+      updateConnectionStatus(false);
+    });
+
+    socket.on('initial_state', (data) => {
+      console.log('[WebSocket] Received initial state:', data);
+      if (data.alerts && data.alerts.length > 0) {
+        data.alerts.forEach(alert => addAlertFromBackend(alert));
+      }
+      if (data.counters) {
+        updateCountersFromBackend(data.counters);
+      }
+    });
+
+    socket.on('new_alert', (alert) => {
+      console.log('[WebSocket] New alert received:', alert);
+      addAlertFromBackend(alert);
+    });
+
+    socket.on('alerts_data', (data) => {
+      console.log('[WebSocket] Alerts data received:', data);
+      clearAlertFeed();
+      if (data.alerts && data.alerts.length > 0) {
+        data.alerts.forEach(alert => addAlertFromBackend(alert));
+      }
+    });
+
+    socket.on('connect_error', (error) => {
+      console.error('[WebSocket] Connection error:', error);
+      updateConnectionStatus(false);
+    });
+  }
+
+  function updateConnectionStatus(connected) {
+    const statusEl = document.querySelector('.topbar-center .live-dot');
+    if (statusEl) {
+      if (connected) {
+        statusEl.style.background = 'var(--accent-green)';
+        statusEl.style.boxShadow = '0 0 8px var(--accent-green)';
+      } else {
+        statusEl.style.background = 'var(--accent-yellow)';
+        statusEl.style.boxShadow = '0 0 8px var(--accent-yellow)';
+      }
+    }
+  }
+
+  function addAlertFromBackend(alert) {
+    alertCount++;
+    updateStats();
+
+    // Update module counters based on alert type
+    if (alert.type === 'fire') fireCount++;
+    else if (alert.type === 'fall') fallCount++;
+    else if (alert.type === 'ppe') ppeCount++;
+    else if (alert.type === 'collision') collisionCount++;
+    updateStats();
+
+    // Update module card styling
+    const moduleEl = document.getElementById(alert.type + 'Module');
+    if (moduleEl) {
+      moduleEl.classList.toggle('alert', alert.severity === 'critical');
+      moduleEl.classList.toggle('warn', alert.severity === 'warning');
+    }
+
+    const statCard = document.getElementById(alert.type + 'StatCard');
+    if (statCard) {
+      if (alert.severity === 'critical') {
+        statCard.className = 'stat-card red';
+      } else {
+        statCard.className = 'stat-card orange';
+      }
+    }
+
+    // Add to alert feed
+    const feed = document.getElementById('alertFeed');
+    if (feed) {
+      const item = document.createElement('div');
+      item.className = 'alert-item';
+      const alertTime = new Date(alert.timestamp).toLocaleTimeString('en-IN', { hour12: false });
+      item.innerHTML = `
+        <div class="alert-sev ${alert.severity}">${alert.title.split(' ')[0]}</div>
+        <div class="alert-content">
+          <div class="alert-title">${alert.title}</div>
+          <div class="alert-meta">
+            <span>${alert.body}</span>
+            <span>${alertTime}</span>
+            <span class="alert-tag">${alert.type.toUpperCase()}</span>
+          </div>
+        </div>`;
+      feed.insertBefore(item, feed.firstChild);
+
+      // Keep only last 10 alerts
+      while (feed.children.length > 10) {
+        feed.removeChild(feed.lastChild);
+      }
+    }
+  }
+
+  function updateCountersFromBackend(counters) {
+    fireCount = counters.fire || 0;
+    fallCount = counters.fall || 0;
+    ppeCount = counters.ppe || 0;
+    collisionCount = counters.collision || 0;
+    alertCount = counters.total || 0;
+    updateStats();
+  }
+
+  function clearAlertFeed() {
+    const feed = document.getElementById('alertFeed');
+    if (feed) {
+      while (feed.children.length > 1) {
+        feed.removeChild(feed.lastChild);
+      }
+    }
+  }
+
+  // ── Clock ──
+  function updateClock() {
+    const now = new Date();
+    const t = now.toLocaleTimeString('en-IN', { hour12: false });
+    document.getElementById('clock').textContent = t;
+    if (document.getElementById('initTime')) {
+      document.getElementById('initTime').textContent = t;
+    }
+    document.getElementById('footerTime').textContent = now.toLocaleDateString('en-IN', { weekday:'short', year:'numeric', month:'short', day:'numeric' }) + ' ' + t;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // Detection counters
+  let fireCount = 0, fallCount = 0, ppeCount = 0, collisionCount = 0;
+  let alertCount = 0;
+
+  // Update stat cards
+  function updateStats() {
+    document.getElementById('fireCount').textContent = fireCount;
+    document.getElementById('fallCount').textContent = fallCount;
+    document.getElementById('ppeCount').textContent = ppeCount;
+    document.getElementById('collisionCount').textContent = collisionCount;
+    document.getElementById('navAlertCount').textContent = alertCount;
+  }
+
+  // Alert types for the 5 Python modules
+  const alertTypes = [
+    { title: '🔥 Fire Detected', body: 'Fire and smoke detected in area', module: 'fire', severity: 'critical' },
+    { title: '⬇️ Fall Detected', body: 'Worker fall detected', module: 'fall', severity: 'critical' },
+    { title: '🦺 PPE Violation', body: 'Missing or improper PPE', module: 'ppe', severity: 'warning' },
+    { title: '⚠️ Collision Risk', body: 'Potential collision between objects/workers', module: 'collision', severity: 'warning' },
+  ];
+
+  function triggerTestAlert() {
+    const alertTypes = [
+      { type: 'fire' },
+      { type: 'fall' },
+      { type: 'ppe' },
+      { type: 'collision' }
+    ];
+    const selected = alertTypes[Math.floor(Math.random() * alertTypes.length)];
+    
+    if (socket && isConnected) {
+      socket.emit('trigger_test_alert', { type: selected.type });
+    } else {
+      console.log('[Alert] Backend not connected, using local alert');
+      // Fallback: create local alert
+      const mockAlert = {
+        type: selected.type,
+        title: selected.type === 'fire' ? '🔥 Fire Detected' :
+               selected.type === 'fall' ? '⬇️ Fall Detected' :
+               selected.type === 'ppe' ? '🦺 PPE Violation' : '⚠️ Collision Risk',
+        body: 'Test alert from frontend',
+        severity: (selected.type === 'fire' || selected.type === 'fall') ? 'critical' : 'warning',
+        timestamp: new Date().toISOString()
+      };
+      addAlertFromBackend(mockAlert);
+    }
+  }
+
+  // Nav item interaction
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', function() {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+
+  // Animate stat bars on load
+  window.addEventListener('load', () => {
+    // Initialize WebSocket connection
+    initWebSocket();
+    
+    document.querySelectorAll('.module-bar-fill').forEach(bar => {
+      const w = bar.style.width;
+      bar.style.width = '0';
+      setTimeout(() => bar.style.width = w, 300);
+    });
+  });
+</script>
+</body>
+</html>

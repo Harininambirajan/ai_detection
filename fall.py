@@ -2,7 +2,7 @@ import cv2
 from ultralytics import YOLO
 import numpy as np
 
-model = YOLO(r'C:\Users\Harini\OneDrive\Desktop\ai_detection\yolov8n-pose.pt')
+model = YOLO(r'../models/yolov8n-pose.pt')
 
 print("Model loaded! Opening webcam...")
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)

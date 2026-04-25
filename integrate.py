@@ -4,15 +4,37 @@ from ultralytics import YOLO
 from collections import deque
 import time
 import torch
+import sys
 
-# ─── 1. LOAD MODELS ──────────────────────────────────────────────────────
+# Add backend to path for AlertClient import
+sys.path.insert(0, '../backend')
+try:
+    from alert_client import AlertClient
+except ImportError:
+    print("⚠️  AlertClient not available - alerts will not be sent to backend")
+    AlertClient = None
+
+# ─── 1. INITIALIZE ALERT CLIENT ──────────────────────────────────────────
+if AlertClient:
+    try:
+        client = AlertClient("http://localhost:5000")
+        backend_connected = True
+        print("✅ Connected to backend server")
+    except Exception as e:
+        backend_connected = False
+        print(f"⚠️  Could not connect to backend: {e}")
+        print("   Alerts will be displayed locally only")
+else:
+    backend_connected = False
+
+# ─── 2. LOAD MODELS ──────────────────────────────────────────────────────
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
 print(f"Loading Models on {device}... Please wait.")
 
 # Loading 3 models (Pose handles person detection, saving RAM)
-model_fire = YOLO(r"C:\Users\Harini\OneDrive\Desktop\ai_detection\best.pt").to(device)
-model_ppe  = YOLO(r"C:\Users\Harini\OneDrive\Desktop\ai_detection\ppe.pt").to(device)
-model_pose = YOLO(r"C:\Users\Harini\OneDrive\Desktop\ai_detection\yolov8n-pose.pt").to(device)
+model_fire = YOLO(r"../models/best.pt").to(device)
+model_ppe  = YOLO(r"../models/ppe.pt").to(device)
+model_pose = YOLO(r"../models/yolov8n-pose.pt").to(device)
 print("All models loaded successfully!")
 
 # ─── 2. UTILITY FUNCTIONS ────────────────────────────────────────────────
@@ -84,6 +106,11 @@ while True:
         if fire_detected: last_fire_time = time.time()
         if (time.time() - last_fire_time < 3):
             current_alerts.append("!!! EMERGENCY: FIRE !!!")
+            if backend_connected:
+                try:
+                    client.fire_alert("Fire and smoke detected in monitoring area")
+                except Exception as e:
+                    print(f"Error sending fire alert: {e}")
 
         # 2. Pose (Fall & Collision)
         if res_pose[0].keypoints is not None:
@@ -103,9 +130,19 @@ while True:
         fall_buffer.append(raw_fall)
         if sum(fall_buffer) >= 4:
             current_alerts.append("ALERT: WORKER FALL")
+            if backend_connected:
+                try:
+                    client.fall_alert("Worker fall detected - immediate assistance required")
+                except Exception as e:
+                    print(f"Error sending fall alert: {e}")
 
         if collision_active:
             current_alerts.append("WARNING: COLLISION")
+            if backend_connected:
+                try:
+                    client.collision_alert("Potential collision between objects or workers detected")
+                except Exception as e:
+                    print(f"Error sending collision alert: {e}")
 
         # 3. PPE Detection
         for box in res_ppe[0].boxes:
@@ -114,7 +151,13 @@ while True:
                 ppe_list.append(model_ppe.names[cls].upper())
         
         for p in set(ppe_list):
-            current_alerts.append(f"MISSING: {p}")
+            ppe_msg = f"MISSING: {p}"
+            current_alerts.append(ppe_msg)
+            if backend_connected:
+                try:
+                    client.ppe_alert(f"Worker missing {p.lower()}")
+                except Exception as e:
+                    print(f"Error sending PPE alert: {e}")
 
         active_violations = current_alerts
 

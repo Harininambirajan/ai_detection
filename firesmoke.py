@@ -4,7 +4,7 @@ from ultralytics import YOLO
 from collections import deque
 import time
 
-MODEL_PATH = r"C:\Users\Harini\OneDrive\Desktop\ai_detection\best.pt"
+MODEL_PATH = r"../models/best.pt"
 model = YOLO(MODEL_PATH)
 
 cap = cv2.VideoCapture(0)

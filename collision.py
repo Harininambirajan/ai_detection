@@ -3,7 +3,7 @@ import numpy as np
 from ultralytics import YOLO
 
 # Load trained model
-model = YOLO(r'C:\Users\Harini\OneDrive\Desktop\ai_detection\yolov8n.pt')
+model = YOLO(r'../models/yolov8n.pt')
 
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 print("Advanced Collision Detection Started...")
