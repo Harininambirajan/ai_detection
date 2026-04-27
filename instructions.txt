@@ -1,0 +1,15 @@
+Run backend:
+1. Open new terminal
+2. Run - cd C:\Workspace\dt-project\backend\
+3. Next run - .\benv\Scripts\activate
+4. Next run - python app.py
+
+Run models
+1. Open new terminal
+2. Run - cd C:\Workspace\dt-project\ai_detection\
+3. Next run - .\env\Scripts\activate
+4. Next run - python integrate.py
+
+Run frontend
+1. Open industrial-safety-dashboard.html
+2. Click Go Live from the bottom right
